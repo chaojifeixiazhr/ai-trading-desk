@@ -1,0 +1,14 @@
+node_modules/
+web/dist/
+data/*.db
+data/*.db-*
+launcher/*.exe
+*.log
+data/gate-*
+data/*.gz
+launcher/*.lnk
+.env
+.env.*
+*.dpapi
+*.pem
+data/

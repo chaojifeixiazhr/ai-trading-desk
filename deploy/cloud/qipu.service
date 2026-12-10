@@ -1,0 +1,43 @@
+# 棋谱（整套）跑在云服务器上：复盘、看盘、同步币安 / Gate、模拟盘引擎、回测都在这里。
+# 页面只开在服务器本机 127.0.0.1:4320，不对外开端口；本机浏览器通过 SSH 隧道打开（launcher/qipu-cloud.ps1）。
+# 没有下单代码：币安、Gate 都只发查询请求。
+[Unit]
+Description=Qipu trade desk (full app, paper trading only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=qipu
+Group=qipu
+WorkingDirectory=/opt/qipu/app
+EnvironmentFile=/opt/qipu/app/version.env
+Environment=QIPU_CLOUD=1
+Environment=TD_PORT=4320
+Environment=TD_DB=/opt/qipu/data/trade-desk.db
+Environment=TD_COACH_DIR=/opt/qipu/data/no-coach
+Environment=QIPU_SECRET_KEY_FILE=/opt/qipu/secret/master.key
+# 回测子线程的内存上限和一次最多装多少根K（30 个标的 × 180 天 5 分钟线约 150 万根）
+Environment=TD_BACKTEST_HEAP_MB=320
+Environment=TD_BACKTEST_MAX_BARS=1600000
+# 不加 --max-old-space-size：它会连回测子线程的上限一起压住
+ExecStart=/opt/qipu/node/bin/node server/index.mjs
+Restart=always
+RestartSec=10
+TimeoutStopSec=45
+# 平时约 150MB，最大的回测时约 550MB。超了系统杀掉它、自动重启，错过的K 线引擎会补算
+MemoryMax=750M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/opt/qipu/data /opt/qipu/secret
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
